@@ -6,7 +6,7 @@ import { getDistance } from './distance.js';
 import { toCoordinate } from './toCoordinate.js';
 
 /**
- * foo
+ * TODO1
  * @param {[CoordinateLike, CoordinateLike, CoordinateLike]} points
  * @returns {Array<number>}
  */
