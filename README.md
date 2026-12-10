@@ -66,7 +66,9 @@ When prompted whether you want VSCode to use the locally-installed Typescript, s
 -	TODO2: `npm run test` runs `tsc` twice
 -	TODO2: Component: Don't refer to functions by string -- keeps names from being minified
 -	TODO3: Eslint: Lint HTML in JS template literals (https://github.com/yeonjuan/html-eslint/issues/196)
--	TODO3: JSDOC Eslint: spacing between JSDOC curlies
+-	TODO3: Eslint JSDOC: spacing between JSDOC curlies
+-	TODO3: Eslint: prefer `0 - foo` to `-foo`
+-	TODO3: Eslint JSDOC: prefer `Array<foo>` to `foo[]`
 
 ### Done:
 
@@ -77,7 +79,6 @@ When prompted whether you want VSCode to use the locally-installed Typescript, s
 -	Eslint: Enforce single quotes in `import ... with { type: 'json' }`
 -	Eslint: warn on using `Partial` when defining an object -- better to use explicitly optional properties
 -	Eslint: Copy over eslint-plugin-import-quotes
--	Eslint: Require `Array<>` notation in eslint
 -	Won't do: rm dependence on Esbuild. Probably not possible since code is transpiled for the front-end. Esbuild has 0(?) dependencies anyway
 	-	Actually trying to remove dependence on Esbuild. Conceded on using file extensions in imports, which means TSC or pretty much anything can transpile.
 -	rm dependence on JSDOM
