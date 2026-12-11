@@ -3,117 +3,104 @@
  */
 
 /**
- * @param {string} aaInput
- * @param {string} bbInput
+ * @param {string} sourceString
+ * @param {string} updateString
  * @param {object} [options={}]
  * @param {string} [options.delimiter]
- * @returns {Array<DiffAction>}
+ * @returns {Array<[DiffAction, string]>}
  */
-export function diff(aaInput, bbInput, options) {
+export function diff(sourceString, updateString, options) {
 	const delimiter = options?.delimiter ?? `\n`;
 
-	const aaChunks = aaInput === `` ? [] : aaInput.split(delimiter);
-	const aaLength = aaChunks.length;
-	const bbChunks = bbInput === `` ? [] : bbInput.split(delimiter);
-	const bbLength = bbChunks.length;
+	const source = sourceString === `` ? [] : sourceString.split(delimiter);
+	const sourceLength = source.length;
+	const update = updateString === `` ? [] : updateString.split(delimiter);
+	const updateLength = update.length;
 
-	if (aaInput === bbInput) {
-		return /** @type {Array<DiffAction>} */(Array(aaLength)).fill(`.`);
-	}
+	const editBudgetMax = sourceLength + updateLength;
+	const reachByOffset = /** @type {Record<number, number>} */({});
+	const reachByOffsetByBudget = /** @type {Array<typeof reachByOffset>} */([]);
 
-	if (aaLength === 0 && bbLength !== 0) {
-		return /** @type {Array<DiffAction>} */(Array(bbLength)).fill(`+`);
-	}
+	findReachByOffsetByBudget: for (
+		let editBudget = 0;
+		editBudget <= editBudgetMax;
+		editBudget += 1
+	) {
 
-	if (aaLength !== 0 && bbLength === 0) {
-		return /** @type {Array<DiffAction>} */(Array(aaLength)).fill(`-`);
-	}
+		reachByOffsetByBudget.push({ ...reachByOffset });
 
-	let editCountMax = aaLength + bbLength;
+		for (
+			let offset = 0 - editBudget;
+			offset <= editBudget;
+			offset += 2
+		) {
+			const reachViaInsert = (reachByOffset[offset + 1] ?? 0);
+			const reachViaDelete = (reachByOffset[offset - 1] ?? 0);
+			const isInsert = (
+				offset === -editBudget
+				|| (offset !== editBudget && reachViaInsert > reachViaDelete)
+			);
+			let sourceIndex = isInsert ? reachViaInsert : reachViaDelete + 1;
 
-	const sequences = (() => {
-		let sequences = /** @type {Array<Array<DiffAction>>} */([]);
+			let updateIndex = sourceIndex - offset;
 
-		let editCount = 0;
-		let sequence = /** @type {Array<DiffAction>} */([]);
-		let chunks = /** @type {Array<string>} */([]);
-		let aaIndex = 0;
-		let bbIndex = 0;
-
-		step();
-
-		return sequences;
-
-		function step() {
-			if (editCount > editCountMax) {
-				return;
-			}
-
-			if (
-				aaIndex === aaLength
-				&& bbIndex === bbLength
+			while (
+				sourceIndex < sourceLength &&
+        updateIndex < updateLength &&
+        source[sourceIndex] === update[updateIndex]
 			) {
-				if (editCount === editCountMax) {
-					sequences.push([...sequence]);
-				} else {
-					editCountMax = editCount;
-					sequences = [[...sequence]];
-				}
-
-				return;
+				sourceIndex += 1;
+				updateIndex += 1;
 			}
 
-			if (bbIndex < bbLength) {
-				const chunk = bbChunks[bbIndex];
-				if (chunk !== bbChunks[chunks.length]) {
-					return;
-				}
+			reachByOffset[offset] = sourceIndex;
 
-				sequence.push(`+`);
-				chunks.push(chunk);
-				editCount += 1;
-				bbIndex += 1;
-
-				step();
-
-				sequence.pop();
-				chunks.pop();
-				editCount -= 1;
-				bbIndex -= 1;
-			}
-
-			if (aaIndex < aaLength) {
-				sequence.push(`-`);
-				editCount += 1;
-				aaIndex += 1;
-
-				step();
-
-				sequence.pop();
-				editCount -= 1;
-				aaIndex -= 1;
-			}
-
-			if (aaIndex < aaLength && bbIndex < bbLength) {
-				const chunk = aaChunks[aaIndex];
-				if (chunk !== bbChunks[chunks.length]) {
-					return;
-				}
-
-				sequence.push(`.`);
-				chunks.push(chunk);
-				aaIndex += 1;
-				bbIndex += 1;
-
-				step();
-
-				sequence.pop();
-				chunks.pop();
-				aaIndex -= 1;
-				bbIndex -= 1;
+			if (sourceIndex >= sourceLength && updateIndex >= updateLength) {
+				break findReachByOffsetByBudget;
 			}
 		}
-	})();
+	}
 
-	return sequences[sequences.length - 1];
+	const actions = /** @type {Array<[DiffAction, string]>} */([]);
+	let sourceIndex = sourceLength;
+	let updateIndex = updateLength;
+
+	for (
+		let editBudget = reachByOffsetByBudget.length - 1;
+		editBudget >= 0;
+		editBudget -= 1
+	) {
+		const offset = sourceIndex - updateIndex;
+
+		const reachByOffsetPrevious = reachByOffsetByBudget[editBudget];
+		const isInsert = (
+			offset === -editBudget
+			|| (offset !== editBudget &&
+				reachByOffsetPrevious[offset + 1] > reachByOffsetPrevious[offset - 1]
+			)
+		);
+		const offsetPrevious = isInsert ? offset + 1 : offset - 1;
+		const sourceIndexPrevious = reachByOffsetPrevious[offsetPrevious] ?? 0;
+		const updateIndexPrevious = sourceIndexPrevious - offsetPrevious;
+
+		while (sourceIndex > sourceIndexPrevious && updateIndex > updateIndexPrevious) {
+			sourceIndex -= 1;
+			updateIndex -= 1;
+			actions.push([`.`, source[sourceIndex]]);
+		}
+
+		if (editBudget > 0) {
+			if (isInsert) {
+				updateIndex -= 1;
+				actions.push([`+`, update[updateIndex]]);
+			} else {
+				sourceIndex -= 1;
+				actions.push([`-`, source[sourceIndex]]);
+			}
+		}
+	}
+
+	actions.reverse();
+
+	return actions;
 }
