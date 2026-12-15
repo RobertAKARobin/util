@@ -104,3 +104,58 @@ export function diffRaw(sourceString, updateString, options) {
 
 	return actions;
 }
+
+/**
+ * @typedef {string | ((text: string, sourceIndex: number, updateIndex: number) => string)} DiffStyle
+ */
+
+export const diffStylesDefault = {
+	'+': /** @type {DiffStyle} */(`\x1b[92m`),
+	'.': /** @type {DiffStyle} */(`\x1b[39m`),
+	'-': /** @type {DiffStyle} */(`\x1b[31m`),
+	'meta': /** @type {DiffStyle} */(`\x1b[46;30m`),
+};
+
+/**
+ * @typedef {typeof diffStylesDefault} DiffStyles
+ */
+
+/**
+ * @param {Parameters<diffRaw>[0]} sourceString
+ * @param {Parameters<diffRaw>[1]} updateString
+ * @param {Parameters<diffRaw>[2] & {
+ * styles?: Partial<DiffStyles>;
+ * }} [options]
+ * @returns {string}
+ */
+export function diff(sourceString, updateString, options) {
+	const styles = {
+		...diffStylesDefault,
+		...options?.styles,
+	};
+	const delimiter = options?.delimiter ?? `\n`;
+
+	const entries = diffRaw(sourceString, updateString, {
+		delimiter,
+		...options,
+	});
+
+	let sourceIndex = 0;
+	let updateIndex = 0;
+	let out = /** @type {Array<string>} */([]);
+
+	for (
+		let entryIndex = 0;
+		entryIndex < entries.length;
+		entryIndex += 1
+	) {
+		const [action, text] = entries[entryIndex];
+		const style = styles[action];
+		const styled = typeof style === `function`
+			? style(text, sourceIndex, updateIndex)
+			: `${style}${text}\x1b[0m`;
+		out.push(styled);
+	}
+
+	return out.join(delimiter);
+}
