@@ -9,7 +9,7 @@
  * @param {string} [options.delimiter]
  * @returns {Array<[DiffAction, string]>}
  */
-export function diff(sourceString, updateString, options) {
+export function diffRaw(sourceString, updateString, options) {
 	const delimiter = options?.delimiter ?? `\n`;
 
 	const source = sourceString === `` ? [] : sourceString.split(delimiter);
